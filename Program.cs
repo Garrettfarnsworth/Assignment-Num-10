@@ -1,26 +1,42 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using BowlingLeague.Models;
+using Microsoft.EntityFrameworkCore;
 
-namespace BowlingLeague
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllersWithViews();
+
+// Connection string lives in appsettings.json (ConnectionStrings:BowlingLeagueDbConnection)
+builder.Services.AddDbContext<BowlingLeagueContext>(options =>
+    options.UseSqlite(builder.Configuration["ConnectionStrings:BowlingLeagueDbConnection"]));
+
+var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
 {
-    public class Program
-    {
-        public static void Main(string[] args)
-        {
-            CreateHostBuilder(args).Build().Run();
-        }
-
-        public static IHostBuilder CreateHostBuilder(string[] args) =>
-            Host.CreateDefaultBuilder(args)
-                .ConfigureWebHostDefaults(webBuilder =>
-                {
-                    webBuilder.UseStartup<Startup>();
-                });
-    }
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
 }
+
+app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseRouting();
+app.UseAuthorization();
+
+// Routes carry team id/name and page number for the roster pages
+app.MapControllerRoute("TeamNamePageNum",
+    "TeamName/{teamID}/{teamName}/{pageNum}",
+    new { Controller = "Home", action = "Index" });
+
+app.MapControllerRoute("TeamID",
+    "Team/{teamID}/{teamName}",
+    new { Controller = "Home", action = "Index" });
+
+app.MapControllerRoute("PageNum",
+    "{pageNum}",
+    new { Controller = "Home", action = "Index" });
+
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
+
+app.Run();
